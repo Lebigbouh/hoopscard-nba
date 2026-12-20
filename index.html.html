@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HoopsCard NBA - Collection & Ranking</title>
+    <!-- PWA Ready Meta Tags & Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HoopsCard NBA">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: #121a2a;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* Effet 3D Flip Card */
+        .perspective-1000 { perspective: 1000px; }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+
+        /* Raretés */
+        .rarity-common { border: 2px solid #334155; }
+        .rarity-rare {
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #10b981;
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+        }
+        .rarity-holo {
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(56, 189, 248, 0.85);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+        }
+        .rarity-holo::after {
+            content: "";
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.08) 38%, rgba(168,85,247,0.32) 45%, rgba(56,189,248,0.38) 50%, rgba(52,211,153,0.3) 55%, transparent 75%);
+            transform: rotate(25deg);
+            animation: holoShimmer 4s infinite linear;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .rarity-legend {
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #f59e0b;
+            background: linear-gradient(145deg, #1c1917 0%, #292524 45%, #451a03 100%) !important;
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.45);
+        }
+        .rarity-legend::after {
+            content: "";
+            position: absolute;
+            top: -50%; left: -60%; width: 220%; height: 220%;
+            background: linear-gradient(110deg, transparent 30%, rgba(251,191,36,0.1) 42%, rgba(254,240,138,0.45) 50%, rgba(251,191,36,0.1) 58%, transparent 70%);
+            transform: rotate(25deg);
+            animation: goldShimmer 3.2s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        @keyframes holoShimmer {
+            0% { transform: translate(-30%, -30%) rotate(25deg); }
+            100% { transform: translate(30%, 30%) rotate(25deg); }
+        }
+        @keyframes goldShimmer {
+            0% { transform: translate(-35%, -20%) rotate(25deg); }
+            50% { transform: translate(25%, 20%) rotate(25deg); }
+            100% { transform: translate(-35%, -20%) rotate(25deg); }
+        }
+
+        /* Animations Booster & Walkout */
+        .pack-float { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-10px) rotate(1deg); }
+        }
+        .pack-tear { animation: tearOut 0.45s forwards cubic-bezier(0.6, -0.28, 0.735, 0.045); }
+        @keyframes tearOut {
+            0% { transform: scale(1); opacity: 1; }
+            40% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+            100% { transform: scale(0.3) rotate(-12deg) translateY(-80px); opacity: 0; }
+        }
+        .pack-walkout {
+            box-shadow: 0 0 45px rgba(251, 191, 36, 0.85), 0 0 90px rgba(245, 158, 11, 0.45) !important;
+            border-color: #fbbf24 !important;
+            animation: walkoutShake 0.45s infinite alternate ease-in-out !important;
+        }
+        @keyframes walkoutShake {
+            0% { transform: translateY(-4px) rotate(-2deg) scale(1.03); }
+            100% { transform: translateY(-10px) rotate(2deg) scale(1.05); }
+        }
+
+        /* Confettis */
+        .confetti-piece {
+            position: fixed;
+            width: 9px;
+            height: 9px;
+            top: -12px;
+            z-index: 60;
+            pointer-events: none;
+            animation: confettiFall 2.2s linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Animation Walkout Cinématique */
+        @keyframes walkoutPop {
+            0% { transform: scale(0.55) translateY(30px); opacity: 0; }
+            60% { transform: scale(1.05) translateY(-6px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .walkout-pop {
+            animation: walkoutPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .walkout-rays {
+            background: radial-gradient(circle at center, rgba(251,191,36,0.38) 0%, rgba(245,158,11,0.12) 35%, transparent 70%);
+        }
+
+        /* Parquet de Basket */
+        .court-bg {
+            background:
+                radial-gradient(circle at 50% 85%, rgba(251, 146, 60, 0.18) 0%, transparent 60%),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.025) 0px,
+                    rgba(255, 255, 255, 0.025) 28px,
+                    transparent 28px,
+                    transparent 56px
+                );
+            background-color: #7c3f1d;
+        }
+
+        /* Effets Vampire Survivors : Aura & Particules de coffre */
+        .vs-pack-rare {
+            box-shadow: 0 0 32px rgba(16, 185, 129, 0.65), 0 0 60px rgba(16, 185, 129, 0.25) !important;
+            border-color: #34d399 !important;
+            animation: vsPulse 0.4s infinite alternate ease-in-out !important;
+        }
+        .vs-pack-holo {
+            box-shadow: 0 0 40px rgba(56, 189, 248, 0.8), 0 0 80px rgba(168, 85, 247, 0.4) !important;
+            border-color: #38bdf8 !important;
+            animation: vsShake 0.25s infinite alternate ease-in-out !important;
+        }
+        .vs-pack-legend {
+            box-shadow: 0 0 55px rgba(251, 191, 36, 0.95), 0 0 110px rgba(245, 158, 11, 0.6) !important;
+            border-color: #fde047 !important;
+            animation: vsShakeHard 0.12s infinite alternate ease-in-out !important;
+        }
+        @keyframes vsPulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.04); }
+        }
+        @keyframes vsShake {
+            0% { transform: translate(-2px, -2px) rotate(-1.5deg) scale(1.04); }
+            100% { transform: translate(2px, -4px) rotate(1.5deg) scale(1.07); }
+        }
+        @keyframes vsShakeHard {
+            0% { transform: translate(-4px, -3px) rotate(-3deg) scale(1.06); }
+            100% { transform: translate(4px, -6px) rotate(3deg) scale(1.1); }
+        }
+        .vs-orb {
+            position: fixed;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 65;
+            animation: vsOrbBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes vsOrbBurst {
+            0% { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.2); opacity: 0; }
+        }
+
+        /* Screen shake & Flash blanc final */
+        .screen-shake {
+            animation: screenShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-3px, 1px, 0); }
+            20%, 80% { transform: translate3d(4px, -2px, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 2px, 0); }
+            40%, 60% { transform: translate3d(6px, -1px, 0); }
+        }
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            z-index: 80;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease-out;
+        }
+        #flash-overlay.flash-active { opacity: 0.92; transition: none; }
+
+        /* Carte Évoluée (Fusion 3 doublons) */
+        .card-evolved {
+            box-shadow: 0 0 22px rgba(192, 132, 252, 0.55), inset 0 0 12px rgba(232, 121, 249, 0.2) !important;
+            border-color: #d8b4fe !important;
+        }
+
+        /* Effet 3D Tilt interactif */
+        .tilt-card {
+            transform-style: preserve-3d;
+            transition: transform 0.12s ease-out;
+            will-change: transform;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between pb-24">
+    <!-- Flash blanc final -->
+    <div id="flash-overlay"></div>
+
+    <!-- HEADER FIXE -->
+    <header class="sticky top-0 z-30 bg-[#090d16]/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+        <div class="max-w-3xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                    <i class="fa-solid fa-basketball text-slate-950 text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-black text-base leading-none tracking-tight text-white">HoopsCard <span class="text-orange-400">NBA</span></h1>
+                    <p class="text-[11px] text-slate-400 font-medium mt-0.5"><span id="header-season-badge" class="text-amber-400 font-bold">2026-27</span> • 8 Franchises • 64 Joueurs</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="bg-amber-500/15 border border-amber-500/40 rounded-full px-2.5 py-1 flex items-center gap-1.5" title="HoopsCoins">
+                    <i class="fa-solid fa-coins text-amber-400 text-xs"></i>
+                    <span id="header-coins" class="text-xs font-black text-amber-300">0</span>
+                </div>
+                <div class="bg-slate-900 border border-slate-700/80 rounded-full px-2.5 py-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-layer-group text-orange-400 text-xs"></i>
+                    <span id="header-progress" class="text-xs font-bold text-slate-100">0 / 64</span>
+                </div>
+                <button onclick="toggleSound()" id="btn-sound" class="w-7 h-7 rounded-full bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white flex items-center justify-center text-xs" title="Activer/Couper le son">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="max-w-3xl w-full mx-auto px-4 pt-5 flex-1">
+
+        <!-- ========================================== -->
+        <!-- VUE 1 : OUVERTURE DE BOOSTERS & BOUTIQUE   -->
+        <!-- ========================================== -->
+        <section id="view-boosters" class="space-y-5">
+            <!-- Bandeau Série Quotidienne -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-fire text-base"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-white">Série : Jour <span id="streak-day">1</span> / 7</div>
+                        <div class="text-[10px] text-slate-400" id="streak-status">Bonus quotidien disponible !</div>
+                    </div>
+                </div>
+                <button id="btn-claim-daily" onclick="claimDailyBonus()" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-[11px] font-black shrink-0 transition active:scale-95">
+                    Réclamer +50 <i class="fa-solid fa-coins ml-0.5"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-extrabold text-white">Ouvrir un Booster</h2>
+                    <p class="text-xs text-slate-400">3 cartes aléatoires • Mode illimité</p>
+                </div>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">
+                    Walkout & Sons
+                </span>
+            </div>
+
+            <!-- Zone du Paquet -->
+            <div id="pack-stage" class="flex flex-col items-center justify-center py-6 min-h-[340px]">
+                <button id="open-pack-btn" onclick="openBooster('standard')" class="pack-float group relative w-52 h-72 rounded-2xl bg-gradient-to-br from-orange-600 via-red-700 to-slate-950 border-2 border-orange-400/70 shadow-[0_20px_50px_rgba(234,88,12,0.4)] flex flex-col items-center justify-between p-5 transition-transform active:scale-95 cursor-pointer overflow-hidden">
+                    <div class="text-center z-10 mt-2">
+                        <span class="text-[10px] font-black uppercase tracking-[0.25em] text-orange-200">Saison 2026-27</span>
+                        <h3 class="text-2xl font-black text-white tracking-tight mt-1">NBA PACK</h3>
+                    </div>
+
+                    <div class="w-20 h-20 rounded-full bg-slate-950/50 border border-orange-300/40 flex items-center justify-center z-10">
+                        <i class="fa-solid fa-basketball text-4xl text-orange-400"></i>
+                    </div>
+
+                    <div class="z-10 w-full text-center mb-1">
+                        <div class="bg-amber-400 text-slate-950 font-black text-xs py-2 rounded-xl uppercase tracking-wider shadow-lg">
+                            Déchirer (Gratuit)
+                        </div>
+                    </div>
+
+                    <div class="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-r from-slate-300 via-white to-slate-300"></div>
+                </button>
+                <p class="text-xs text-slate-500 mt-5 text-center">
+                    Taux : <span class="text-slate-300 font-semibold">Commune 45%</span> • <span class="text-emerald-400 font-semibold">Rare 28%</span> • <span class="text-sky-400 font-semibold">Holo 18%</span> • <span class="text-amber-400 font-semibold">Légende 9%</span>
+                </p>
+            </div>
+
+            <!-- Cartes révélées -->
+            <div id="revealed-stage" class="hidden space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="pack-cards-grid"></div>
+                <div class="flex items-center justify-center gap-3 pt-2">
+                    <button id="btn-reveal-all" onclick="revealAllCards()" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition active:scale-95">
+                        <i class="fa-solid fa-eye mr-1.5"></i> Tout révéler
+                    </button>
+                    <button onclick="resetPackStage()" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/20 transition active:scale-95">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i> Nouveau booster
+                    </button>
+                </div>
+            </div>
+
+            <!-- BOUTIQUE & MARCHÉ DES DOUBLONS -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-store text-amber-400"></i> Boutique & Trade Market
+                    </h3>
+                    <span class="text-[11px] font-bold text-slate-400"><span id="shop-dupes-count">0</span> doublon(s) dispo</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button onclick="buyElitePack()" class="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/40 hover:border-amber-400 transition active:scale-95 text-left">
+                        <div>
+                            <div class="text-xs font-black text-amber-300">Booster All-Star</div>
+                            <div class="text-[10px] text-slate-400">1 Holo/Légende garantie</div>
+                        </div>
+                        <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950">120 <i class="fa-solid fa-coins"></i></span>
+                    </button>
+
+                    <button onclick="sellAllDuplicates()" class="flex items-center justify-between p-3 rounded-xl bg-slate-800/80 border border-slate-700 hover:border-emerald-500/60 transition active:scale-95 text-left">
+                        <div>
+                            <div class="text-xs font-black text-emerald-400">Vendre les doublons</div>
+                            <div class="text-[10px] text-slate-400">Gain estimé : +<span id="sell-value-est">0</span> coins</div>
+                        </div>
+                        <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950">Vendre</span>
+                    </button>
+                </div>
+
+                <button onclick="tradeUpCommons()" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/80 hover:border-sky-400/60 transition active:scale-95 text-left">
+                    <div>
+                        <div class="text-xs font-black text-sky-300">Trade-Up 5 contre 1</div>
+                        <div class="text-[10px] text-slate-400">Convertir 5 doublons Communs en 1 carte Rare garantie (<span id="common-dupes-count">0</span>/5)</div>
+                    </div>
+                    <i class="fa-solid fa-right-left text-sky-400 text-sm pr-1"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VUE 2 : ALBUM PAR FRANCHISE                -->
+        <!-- ========================================== -->
+        <section id="view-album" class="hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-extrabold text-white">Album NBA</h2>
+                    <p class="text-xs text-slate-400">Cliquez sur un joueur possédé pour voir sa fiche</p>
+                </div>
+                <div class="flex gap-1.5 overflow-x-auto pb-1">
+                    <button onclick="setPosFilter('ALL')" data-pos="ALL" class="pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-orange-500 text-slate-950">Tous</button>
+                    <button onclick="setPosFilter('PG')" data-pos="PG" class="pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300">PG</button>
+                    <button onclick="setPosFilter('SG')" data-pos="SG" class="pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300">SG</button>
+                    <button onclick="setPosFilter('SF')" data-pos="SF" class="pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300">SF</button>
+                    <button onclick="setPosFilter('PF')" data-pos="PF" class="pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300">PF</button>
+                    <button onclick="setPosFilter('C')" data-pos="C" class="pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300">C</button>
+                </div>
+            </div>
+            <div id="album-container" class="space-y-6 pb-4"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VUE 3 : MON 5 DE DÉPART (PARQUET NBA)      -->
+        <!-- ========================================== -->
+        <section id="view-court" class="hidden space-y-5">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl font-extrabold text-white">Mon 5 de Départ</h2>
+                    <p class="text-xs text-slate-400">Meilleur joueur par poste (PG, SG, SF, PF, C)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openShareModal()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-400 hover:from-orange-400 hover:to-amber-300 text-slate-950 text-[11px] font-black shadow-lg shadow-orange-500/20 flex items-center gap-1.5 transition active:scale-95">
+                        <i class="fa-solid fa-share-nodes"></i> Partager
+                    </button>
+                    <div class="bg-slate-900 border border-orange-500/40 rounded-2xl px-3.5 py-1.5 text-center">
+                        <div class="text-[9px] font-bold uppercase text-slate-400">OVR Équipe</div>
+                        <div id="court-ovr" class="text-xl font-black text-orange-400 leading-none">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demi-terrain de basket -->
+            <div class="court-bg border-2 border-amber-300/40 rounded-3xl p-4 sm:p-5 relative overflow-hidden space-y-5 shadow-2xl">
+                <div class="absolute left-1/2 bottom-0 -translate-x-1/2 w-36 h-24 border-2 border-white/25 rounded-t-full pointer-events-none"></div>
+                <div class="absolute left-1/2 bottom-0 -translate-x-1/2 w-20 h-20 border-2 border-white/20 bg-orange-950/30 pointer-events-none"></div>
+
+                <!-- Ligne Arrière : PG - SG -->
+                <div class="grid grid-cols-2 gap-3 relative z-10 max-w-sm mx-auto" id="court-guards"></div>
+                <!-- Ligne Ailiers : SF - PF -->
+                <div class="grid grid-cols-2 gap-3 relative z-10 max-w-md mx-auto" id="court-forwards"></div>
+                <!-- Pivot : C -->
+                <div class="flex justify-center relative z-10" id="court-center"></div>
+            </div>
+
+            <!-- Défis de Franchise -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-400"></i> Défis de Franchise
+                </h3>
+                <div id="challenges-container" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VUE 4 : RANKING & STATS                    -->
+        <!-- ========================================== -->
+        <section id="view-stats" class="hidden space-y-5">
+            <div>
+                <h2 class="text-xl font-extrabold text-white">Ranking & Effectif</h2>
+                <p class="text-xs text-slate-400">Prêt pour le futur mode duel 5v5</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Score Collection</p>
+                    <p id="stat-score" class="text-3xl font-black text-amber-400 mt-1">0</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Points de ranking global</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">OVR Moyen</p>
+                    <p id="stat-avg-ovr" class="text-3xl font-black text-orange-400 mt-1">--</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Sur vos cartes uniques</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Doubles</p>
+                    <p id="stat-dupes" class="text-3xl font-black text-sky-400 mt-1">0</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Prêts pour le trade</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Paquets Ouverts</p>
+                    <p id="stat-packs" class="text-3xl font-black text-white mt-1">0</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Depuis le début</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-crown text-amber-400"></i> Franchise Player (Meilleure carte)
+                </h3>
+                <div id="best-card-container" class="flex justify-center py-2">
+                    <p class="text-xs text-slate-500 py-6">Ouvrez un booster pour découvrir votre star.</p>
+                </div>
+            </div>
+
+            <div class="bg-rose-950/20 border border-rose-900/40 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                    <h4 class="text-sm font-bold text-rose-300">Réinitialiser la collection</h4>
+                    <p class="text-[11px] text-slate-400">Efface toutes vos cartes sauvegardées localement.</p>
+                </div>
+                <button onclick="openResetModal()" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-xs font-bold shrink-0 transition">
+                    Réinitialiser
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- NAVIGATION FIXE BAS -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#090d16]/95 backdrop-blur-lg border-t border-slate-800/90 px-4 py-2">
+        <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5">
+            <button onclick="switchTab('boosters')" id="nav-boosters" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-orange-400 bg-orange-500/10 transition">
+                <i class="fa-solid fa-box-open text-lg"></i>
+                <span class="text-[10px] font-bold mt-1">Boosters</span>
+            </button>
+            <button onclick="switchTab('album')" id="nav-album" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-book-open text-lg"></i>
+                <span class="text-[10px] font-bold mt-1">Album</span>
+            </button>
+            <button onclick="switchTab('court')" id="nav-court" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-basketball text-lg"></i>
+                <span class="text-[10px] font-bold mt-1">Mon 5</span>
+            </button>
+            <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-chart-simple text-lg"></i>
+                <span class="text-[10px] font-bold mt-1">Stats</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-orange-500/50 text-white text-xs font-bold shadow-2xl flex items-center gap-2">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-orange-400"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- MODALE DÉTAIL JOUEUR -->
+    <div id="card-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeCardModal(event)">
+        <div class="bg-[#0f172a] border border-slate-700 rounded-3xl max-w-sm w-full p-5 shadow-2xl relative" onclick="event.stopPropagation()">
+            <button onclick="closeCardModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div id="modal-card-preview" class="flex justify-center mb-4"></div>
+            <div id="modal-stats" class="space-y-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4"></div>
+        </div>
+    </div>
+
+    <!-- MODALE CONFIRMATION RESET -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-xs w-full p-5 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-white">Tout effacer ?</h3>
+                <p class="text-xs text-slate-400 mt-1">Cette action supprimera définitivement votre collection NBA.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeResetModal()" class="py-2.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Annuler</button>
+                <button onclick="confirmResetCollection()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÉCRAN WALKOUT PLEIN ÉCRAN (LÉGENDE 92+) -->
+    <div id="walkout-overlay" class="fixed inset-0 z-[70] hidden bg-[#05070c]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+        <div class="walkout-rays absolute inset-0 pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col items-center max-w-xs w-full space-y-4">
+            <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-[10px] font-black uppercase tracking-[0.25em] animate-pulse">
+                <i class="fa-solid fa-crown mr-1"></i> Walkout Légende
+            </span>
+            <div id="walkout-meta" class="text-sm font-black text-white/90 tracking-widest uppercase"></div>
+            <div id="walkout-card-slot" class="w-56 h-72 walkout-pop"></div>
+            <button onclick="closeWalkout()" class="mt-2 w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/30 transition active:scale-95">
+                Continuer vers le booster
+            </button>
+        </div>
+    </div>
+
+    <!-- MODALE PARTAGER MON 5 (STYLE STORY) -->
+    <div id="share-modal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeShareModal()">
+        <div class="bg-[#0f172a] border border-slate-700 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 relative" onclick="event.stopPropagation()">
+            <button onclick="closeShareModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="text-center">
+                <h3 class="text-base font-black text-white">Partager mon 5</h3>
+                <p class="text-[11px] text-slate-400">Fais une capture d'écran ou copie ton roster !</p>
+            </div>
+            <!-- Carte Story prête à capturer -->
+            <div id="share-card-poster" class="rounded-2xl bg-gradient-to-br from-[#1a1025] via-[#0f172a] to-[#1e120a] border-2 border-amber-400/50 p-4 space-y-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="text-left">
+                        <div class="text-[9px] font-black uppercase tracking-widest text-orange-400">HoopsCard NBA • 2026-27</div>
+                        <div class="text-sm font-black text-white">Mon 5 de Départ</div>
+                    </div>
+                    <div class="bg-amber-400 text-slate-950 px-2.5 py-1 rounded-xl text-center">
+                        <div class="text-[8px] font-black uppercase leading-none">OVR</div>
+                        <div id="share-ovr-val" class="text-lg font-black leading-none mt-0.5">--</div>
+                    </div>
+                </div>
+                <div id="share-lineup-list" class="space-y-1.5"></div>
+                <div class="text-[9px] font-bold text-slate-400 text-center pt-1 border-t border-white/10">
+                    Rang : <span id="share-rank-val" class="text-amber-300">Rookie</span> • Collection : <span id="share-progress-val" class="text-orange-400">0/64</span> • #HoopsCardNBA
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="downloadLineupPNG()" class="py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs shadow-lg flex items-center justify-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-download"></i> Image Story
+                </button>
+                <button onclick="copyLineupText()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-copy"></i> Copier texte
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. DONNÉES NBA STRUCTURÉES (PRÊT POUR MULTI-SAISONS)
+           ========================================================= */
+        const CURRENT_SEASON = '2026-27';
+        const GAME_DATA = {
+            seasons: [
+                { id: '2026-27', label: 'Saison 2026-27', active: true }
+            ],
+            teams: [
+                { id: 'LAL', name: 'Los Angeles Lakers',  abbr: 'LAL', primary: '#552583', secondary: '#FDB927', accent: '#ffffff' },
+                { id: 'BOS', name: 'Boston Celtics',      abbr: 'BOS', primary: '#007A33', secondary: '#ffffff', accent: '#BA9653' },
+                { id: 'GSW', name: 'Golden State W.',     abbr: 'GSW', primary: '#1D428A', secondary: '#FFC72C', accent: '#ffffff' },
+                { id: 'SAS', name: 'San Antonio Spurs',   abbr: 'SAS', primary: '#1f2937', secondary: '#C4CED4', accent: '#ffffff' },
+                { id: 'DEN', name: 'Denver Nuggets',      abbr: 'DEN', primary: '#0E2240', secondary: '#FEC524', accent: '#8B2131' },
+                { id: 'MIL', name: 'Milwaukee Bucks',     abbr: 'MIL', primary: '#00471B', secondary: '#EEE1C6', accent: '#0077C0' },
+                { id: 'OKC', name: 'Oklahoma City T.',    abbr: 'OKC', primary: '#007AC1', secondary: '#EF3B24', accent: '#FDBB30' },
+                { id: 'NYK', name: 'New York Knicks',     abbr: 'NYK', primary: '#006BB6', secondary: '#F58426', accent: '#ffffff' }
+            ],
+            players: [
+                // LAKERS (LAL)
+                { id: 1,  teamId: 'LAL', name: 'L. Jamess',     num: 23, pos: 'SF', ovr: 95, stats: { PTS: 95, TIR: 86, DEF: 82, VIT: 86 } },
+                { id: 2,  teamId: 'LAL', name: 'L. Doncicc',    num: 77, pos: 'PG', ovr: 96, stats: { PTS: 97, TIR: 90, DEF: 74, VIT: 80 } },
+                { id: 3,  teamId: 'LAL', name: 'A. Reavess',    num: 15, pos: 'SG', ovr: 82, stats: { PTS: 82, TIR: 83, DEF: 74, VIT: 79 } },
+                { id: 4,  teamId: 'LAL', name: 'R. Hachimur',   num: 28, pos: 'PF', ovr: 79, stats: { PTS: 80, TIR: 79, DEF: 74, VIT: 76 } },
+                { id: 5,  teamId: 'LAL', name: 'J. Hayes',      num: 11, pos: 'C',  ovr: 76, stats: { PTS: 72, TIR: 55, DEF: 79, VIT: 82 } },
+                { id: 6,  teamId: 'LAL', name: 'D. Knechtt',    num: 4,  pos: 'SG', ovr: 77, stats: { PTS: 79, TIR: 84, DEF: 68, VIT: 78 } },
+                { id: 7,  teamId: 'LAL', name: 'J. Vanderbil',  num: 2,  pos: 'PF', ovr: 78, stats: { PTS: 65, TIR: 58, DEF: 86, VIT: 81 } },
+                { id: 8,  teamId: 'LAL', name: 'G. Vincentt',   num: 7,  pos: 'PG', ovr: 75, stats: { PTS: 72, TIR: 75, DEF: 77, VIT: 79 } },
+
+                // CELTICS (BOS)
+                { id: 9,  teamId: 'BOS', name: 'J. Tatumm',     num: 0,  pos: 'SF', ovr: 95, stats: { PTS: 94, TIR: 88, DEF: 87, VIT: 86 } },
+                { id: 10, teamId: 'BOS', name: 'J. Brownn',     num: 7,  pos: 'SG', ovr: 92, stats: { PTS: 91, TIR: 84, DEF: 85, VIT: 91 } },
+                { id: 11, teamId: 'BOS', name: 'J. Holidayy',   num: 4,  pos: 'PG', ovr: 86, stats: { PTS: 79, TIR: 81, DEF: 93, VIT: 82 } },
+                { id: 12, teamId: 'BOS', name: 'D. Whitee',     num: 9,  pos: 'PG', ovr: 87, stats: { PTS: 82, TIR: 85, DEF: 91, VIT: 83 } },
+                { id: 13, teamId: 'BOS', name: 'K. Porzingis',  num: 8,  pos: 'C',  ovr: 88, stats: { PTS: 87, TIR: 86, DEF: 88, VIT: 73 } },
+                { id: 14, teamId: 'BOS', name: 'A. Horfordd',   num: 42, pos: 'PF', ovr: 80, stats: { PTS: 74, TIR: 81, DEF: 83, VIT: 68 } },
+                { id: 15, teamId: 'BOS', name: 'P. Pritchard',  num: 11, pos: 'PG', ovr: 79, stats: { PTS: 80, TIR: 86, DEF: 72, VIT: 81 } },
+                { id: 16, teamId: 'BOS', name: 'S. Hauserr',    num: 30, pos: 'SF', ovr: 76, stats: { PTS: 74, TIR: 85, DEF: 71, VIT: 72 } },
+
+                // WARRIORS (GSW)
+                { id: 17, teamId: 'GSW', name: 'S. Curri',      num: 30, pos: 'PG', ovr: 95, stats: { PTS: 96, TIR: 99, DEF: 76, VIT: 89 } },
+                { id: 18, teamId: 'GSW', name: 'J. Butlerr',    num: 10, pos: 'SF', ovr: 89, stats: { PTS: 86, TIR: 79, DEF: 89, VIT: 82 } },
+                { id: 19, teamId: 'GSW', name: 'D. Greenn',     num: 23, pos: 'PF', ovr: 84, stats: { PTS: 68, TIR: 70, DEF: 94, VIT: 76 } },
+                { id: 20, teamId: 'GSW', name: 'J. Kumingaa',   num: 0,  pos: 'PF', ovr: 82, stats: { PTS: 83, TIR: 74, DEF: 79, VIT: 92 } },
+                { id: 21, teamId: 'GSW', name: 'B. Hieldd',     num: 7,  pos: 'SG', ovr: 80, stats: { PTS: 80, TIR: 89, DEF: 69, VIT: 79 } },
+                { id: 22, teamId: 'GSW', name: 'B. Podziemsk',  num: 2,  pos: 'SG', ovr: 78, stats: { PTS: 75, TIR: 77, DEF: 76, VIT: 78 } },
+                { id: 23, teamId: 'GSW', name: 'K. Looneyy',    num: 5,  pos: 'C',  ovr: 76, stats: { PTS: 64, TIR: 50, DEF: 81, VIT: 65 } },
+                { id: 24, teamId: 'GSW', name: 'M. Moodyy',     num: 4,  pos: 'SF', ovr: 76, stats: { PTS: 75, TIR: 78, DEF: 75, VIT: 77 } },
+
+                // SPURS (SAS)
+                { id: 25, teamId: 'SAS', name: 'V. Wembanyam',  num: 1,  pos: 'C',  ovr: 94, stats: { PTS: 91, TIR: 83, DEF: 98, VIT: 82 } },
+                { id: 26, teamId: 'SAS', name: 'D. Foxx',       num: 4,  pos: 'PG', ovr: 89, stats: { PTS: 89, TIR: 80, DEF: 80, VIT: 96 } },
+                { id: 27, teamId: 'SAS', name: 'C. Paull',      num: 3,  pos: 'PG', ovr: 81, stats: { PTS: 76, TIR: 82, DEF: 77, VIT: 72 } },
+                { id: 28, teamId: 'SAS', name: 'D. Vassell',    num: 24, pos: 'SG', ovr: 82, stats: { PTS: 83, TIR: 84, DEF: 76, VIT: 82 } },
+                { id: 29, teamId: 'SAS', name: 'S. Castlee',    num: 5,  pos: 'SG', ovr: 80, stats: { PTS: 78, TIR: 72, DEF: 84, VIT: 84 } },
+                { id: 30, teamId: 'SAS', name: 'H. Barness',    num: 40, pos: 'SF', ovr: 78, stats: { PTS: 77, TIR: 80, DEF: 75, VIT: 75 } },
+                { id: 31, teamId: 'SAS', name: 'J. Sochann',    num: 10, pos: 'PF', ovr: 79, stats: { PTS: 76, TIR: 66, DEF: 84, VIT: 81 } },
+                { id: 32, teamId: 'SAS', name: 'K. Johnsonn',   num: 0,  pos: 'SF', ovr: 77, stats: { PTS: 78, TIR: 75, DEF: 71, VIT: 82 } },
+
+                // NUGGETS (DEN)
+                { id: 33, teamId: 'DEN', name: 'N. Jokicc',     num: 15, pos: 'C',  ovr: 98, stats: { PTS: 97, TIR: 91, DEF: 84, VIT: 72 } },
+                { id: 34, teamId: 'DEN', name: 'J. Murrayy',    num: 27, pos: 'PG', ovr: 87, stats: { PTS: 88, TIR: 87, DEF: 76, VIT: 84 } },
+                { id: 35, teamId: 'DEN', name: 'A. Gordonn',    num: 32, pos: 'PF', ovr: 83, stats: { PTS: 80, TIR: 72, DEF: 84, VIT: 86 } },
+                { id: 36, teamId: 'DEN', name: 'M. Porter Jr',  num: 1,  pos: 'SF', ovr: 83, stats: { PTS: 84, TIR: 90, DEF: 74, VIT: 77 } },
+                { id: 37, teamId: 'DEN', name: 'C. Braunn',     num: 0,  pos: 'SG', ovr: 80, stats: { PTS: 79, TIR: 76, DEF: 82, VIT: 86 } },
+                { id: 38, teamId: 'DEN', name: 'R. Westbrok',   num: 4,  pos: 'PG', ovr: 80, stats: { PTS: 78, TIR: 68, DEF: 79, VIT: 88 } },
+                { id: 39, teamId: 'DEN', name: 'P. Watsonn',    num: 8,  pos: 'SF', ovr: 76, stats: { PTS: 70, TIR: 68, DEF: 81, VIT: 83 } },
+                { id: 40, teamId: 'DEN', name: 'J. Strawther',  num: 3,  pos: 'SG', ovr: 74, stats: { PTS: 74, TIR: 79, DEF: 66, VIT: 77 } },
+
+                // BUCKS (MIL)
+                { id: 41, teamId: 'MIL', name: 'G. Antetok.',   num: 34, pos: 'PF', ovr: 97, stats: { PTS: 97, TIR: 74, DEF: 94, VIT: 92 } },
+                { id: 42, teamId: 'MIL', name: 'D. Lillardd',   num: 0,  pos: 'PG', ovr: 89, stats: { PTS: 91, TIR: 92, DEF: 70, VIT: 85 } },
+                { id: 43, teamId: 'MIL', name: 'B. Lopezz',     num: 11, pos: 'C',  ovr: 82, stats: { PTS: 77, TIR: 80, DEF: 89, VIT: 60 } },
+                { id: 44, teamId: 'MIL', name: 'B. Portiss',    num: 9,  pos: 'PF', ovr: 81, stats: { PTS: 82, TIR: 81, DEF: 76, VIT: 73 } },
+                { id: 45, teamId: 'MIL', name: 'K. Kuzmaa',     num: 18, pos: 'SF', ovr: 81, stats: { PTS: 83, TIR: 78, DEF: 73, VIT: 80 } },
+                { id: 46, teamId: 'MIL', name: 'G. Trent Jr',   num: 5,  pos: 'SG', ovr: 78, stats: { PTS: 77, TIR: 83, DEF: 74, VIT: 78 } },
+                { id: 47, teamId: 'MIL', name: 'T. Princee',    num: 12, pos: 'SF', ovr: 76, stats: { PTS: 73, TIR: 81, DEF: 75, VIT: 75 } },
+                { id: 48, teamId: 'MIL', name: 'A. Greenn',     num: 20, pos: 'SG', ovr: 74, stats: { PTS: 72, TIR: 84, DEF: 68, VIT: 74 } },
+
+                // THUNDER (OKC)
+                { id: 49, teamId: 'OKC', name: 'S. Gilgeous',   num: 2,  pos: 'PG', ovr: 97, stats: { PTS: 97, TIR: 89, DEF: 89, VIT: 92 } },
+                { id: 50, teamId: 'OKC', name: 'J. Williamss',  num: 8,  pos: 'SF', ovr: 88, stats: { PTS: 87, TIR: 84, DEF: 87, VIT: 87 } },
+                { id: 51, teamId: 'OKC', name: 'C. Holmgrenn',  num: 7,  pos: 'C',  ovr: 88, stats: { PTS: 84, TIR: 83, DEF: 93, VIT: 79 } },
+                { id: 52, teamId: 'OKC', name: 'I. Hartenst.',  num: 55, pos: 'C',  ovr: 82, stats: { PTS: 74, TIR: 58, DEF: 86, VIT: 72 } },
+                { id: 53, teamId: 'OKC', name: 'L. Dortt',      num: 5,  pos: 'SG', ovr: 81, stats: { PTS: 75, TIR: 79, DEF: 91, VIT: 82 } },
+                { id: 54, teamId: 'OKC', name: 'A. Carusoo',    num: 9,  pos: 'SG', ovr: 80, stats: { PTS: 71, TIR: 76, DEF: 92, VIT: 81 } },
+                { id: 55, teamId: 'OKC', name: 'C. Wallacee',   num: 22, pos: 'PG', ovr: 78, stats: { PTS: 73, TIR: 79, DEF: 84, VIT: 84 } },
+                { id: 56, teamId: 'OKC', name: 'I. Joee',       num: 11, pos: 'SG', ovr: 76, stats: { PTS: 75, TIR: 87, DEF: 72, VIT: 77 } },
+
+                // KNICKS (NYK)
+                { id: 57, teamId: 'NYK', name: 'J. Brunsonn',   num: 11, pos: 'PG', ovr: 92, stats: { PTS: 93, TIR: 89, DEF: 75, VIT: 86 } },
+                { id: 58, teamId: 'NYK', name: 'K. Towns',      num: 32, pos: 'C',  ovr: 91, stats: { PTS: 91, TIR: 90, DEF: 80, VIT: 76 } },
+                { id: 59, teamId: 'NYK', name: 'M. Bridgess',   num: 25, pos: 'SF', ovr: 85, stats: { PTS: 82, TIR: 84, DEF: 87, VIT: 84 } },
+                { id: 60, teamId: 'NYK', name: 'O. Anunobyy',   num: 8,  pos: 'PF', ovr: 84, stats: { PTS: 79, TIR: 81, DEF: 92, VIT: 82 } },
+                { id: 61, teamId: 'NYK', name: 'J. Hartt',      num: 3,  pos: 'SG', ovr: 83, stats: { PTS: 79, TIR: 74, DEF: 84, VIT: 86 } },
+                { id: 62, teamId: 'NYK', name: 'M. McBridee',   num: 2,  pos: 'PG', ovr: 77, stats: { PTS: 75, TIR: 82, DEF: 79, VIT: 83 } },
+                { id: 63, teamId: 'NYK', name: 'P. Achiuwaa',   num: 5,  pos: 'PF', ovr: 76, stats: { PTS: 72, TIR: 64, DEF: 80, VIT: 79 } },
+                { id: 64, teamId: 'NYK', name: 'C. Paynee',     num: 1,  pos: 'PG', ovr: 74, stats: { PTS: 74, TIR: 76, DEF: 68, VIT: 83 } }
+            ]
+        };
+
+        function getRarityFromOVR(ovr) {
+            if (ovr >= 92) return 'Légende';
+            if (ovr >= 84) return 'Holo';
+            if (ovr >= 79) return 'Rare';
+            return 'Commune';
+        }
+        GAME_DATA.players.forEach(p => p.rarity = getRarityFromOVR(p.ovr));
+
+        /* =========================================================
+           2. ÉTAT, SAUVEGARDE, AUDIO & CONFETTIS
+           ========================================================= */
+        const STORAGE_KEY = 'hoopscard_nba_save_v1';
+        const SELL_VALUES = { Commune: 10, Rare: 25, Holo: 60, Légende: 150 };
+        let activePosFilter = 'ALL';
+        let soundEnabled = true;
+        let toastTimer = null;
+        let currentPackCards = [];
+        let state = {
+            collection: {},
+            evolved: {},
+            packsOpened: 0,
+            coins: 120,
+            streak: 1,
+            lastDailyDate: null
+        };
+
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.querySelector('#btn-sound i').className = soundEnabled
+                ? 'fa-solid fa-volume-high'
+                : 'fa-solid fa-volume-xmark text-rose-400';
+        }
+        function playSound(type) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            if (type === 'tear') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                osc.start(now); osc.stop(now + 0.18);
+            } else if (type === 'flip') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'holo') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(587, now);
+                osc.frequency.setValueAtTime(880, now + 0.09);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+                osc.start(now); osc.stop(now + 0.32);
+            } else if (type === 'legend') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.1);
+                osc.frequency.setValueAtTime(783.99, now + 0.2);
+                osc.frequency.setValueAtTime(1046.5, now + 0.32);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+                osc.start(now); osc.stop(now + 0.65);
+            } else if (type === 'coin') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(980, now);
+                osc.frequency.setValueAtTime(1320, now + 0.06);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            }
+        }
+
+        function launchConfetti(isGold = true) {
+            const colors = isGold ? ['#fbbf24', '#f59e0b', '#fef08a', '#ffffff'] : ['#38bdf8', '#10b981', '#a855f7', '#ffffff'];
+            for (let i = 0; i < 34; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                el.style.animationDuration = (1.6 + Math.random() * 1.2) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 3000);
+            }
+        }
+
+        function showToast(msg, icon = 'fa-circle-check text-orange-400') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').className = `fa-solid ${icon}`;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) { console.warn(e); }
+            updateUI();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) { console.warn(e); }
+            updateUI();
+        }
+
+        function getTeamById(id) { return GAME_DATA.teams.find(t => t.id === id); }
+        function getPlayerById(id) { return GAME_DATA.players.find(p => p.id === id); }
+
+        function updateUI() {
+            document.getElementById('header-progress').textContent = `${Object.keys(state.collection).length} / ${GAME_DATA.players.length}`;
+            document.getElementById('header-coins').textContent = state.coins;
+            updateShopAndDailyUI();
+        }
+
+        function getDuplicateSummary() {
+            let count = 0, value = 0, commonDupes = 0;
+            Object.entries(state.collection).forEach(([id, qty]) => {
+                if (qty > 1) {
+                    const p = getPlayerById(Number(id));
+                    if (!p) return;
+                    const extra = qty - 1;
+                    count += extra;
+                    value += extra * (SELL_VALUES[p.rarity] || 10);
+                    if (p.rarity === 'Commune') commonDupes += extra;
+                }
+            });
+            return { count, value, commonDupes };
+        }
+
+        function updateShopAndDailyUI() {
+            const dupes = getDuplicateSummary();
+            document.getElementById('shop-dupes-count').textContent = dupes.count;
+            document.getElementById('sell-value-est').textContent = dupes.value;
+            document.getElementById('common-dupes-count').textContent = dupes.commonDupes;
+
+            const today = new Date().toISOString().slice(0, 10);
+            const claimed = state.lastDailyDate === today;
+            document.getElementById('streak-day').textContent = state.streak;
+            const sBtn = document.getElementById('btn-claim-daily');
+            const sStatus = document.getElementById('streak-status');
+            if (claimed) {
+                sStatus.textContent = 'Reviens demain pour continuer la série !';
+                sBtn.disabled = true;
+                sBtn.className = 'px-3.5 py-2 rounded-xl bg-slate-800 text-slate-500 text-[11px] font-bold shrink-0 cursor-not-allowed';
+                sBtn.textContent = 'Réclamé ✓';
+            } else {
+                const reward = state.streak === 7 ? '1 All-Star + 100' : '+50';
+                sStatus.textContent = state.streak === 7 ? 'Récompense ultime prête !' : 'Bonus quotidien disponible !';
+                sBtn.disabled = false;
+                sBtn.className = 'px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-[11px] font-black shrink-0 transition active:scale-95';
+                sBtn.innerHTML = `${reward} <i class="fa-solid fa-coins ml-0.5"></i>`;
+            }
+        }
+
+        function claimDailyBonus() {
+            const today = new Date().toISOString().slice(0, 10);
+            if (state.lastDailyDate === today) return;
+            state.lastDailyDate = today;
+            playSound('coin');
+            if (state.streak === 7) {
+                state.coins += 100;
+                const elites = GAME_DATA.players.filter(p => p.rarity === 'Holo' || p.rarity === 'Légende');
+                const gift = elites[Math.floor(Math.random() * elites.length)];
+                state.collection[gift.id] = (state.collection[gift.id] || 0) + 1;
+                state.streak = 1;
+                launchConfetti(true);
+                showToast(`Jour 7 ! +100 coins & ${gift.name} (${gift.rarity}) !`, 'fa-crown text-amber-400');
+            } else {
+                state.coins += 50;
+                state.streak += 1;
+                showToast('Bonus quotidien : +50 HoopsCoins !');
+            }
+            saveState();
+        }
+
+        /* =========================================================
+           3. GÉNÉRATEUR DE MAILLOT SVG NBA (SANS MANCHES)
+           ========================================================= */
+        function generateJerseySVG(team, num, size = 84) {
+            return `
+            <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md">
+                <path d="M28 12 L40 12 Q50 28 60 12 L72 12 L76 34 L76 90 Q50 94 24 90 L24 34 Z"
+                      fill="${team.primary}" stroke="${team.secondary}" stroke-width="3.5" stroke-linejoin="round"/>
+                <path d="M24 34 L29 36 L29 89 L24 89 Z" fill="${team.secondary}" opacity="0.9"/>
+                <path d="M76 34 L71 36 L71 89 L76 89 Z" fill="${team.secondary}" opacity="0.9"/>
+                <path d="M40 12 Q50 28 60 12" fill="none" stroke="${team.accent}" stroke-width="2.5"/>
+                <text x="50" y="61" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="26" fill="${team.secondary}" stroke="#00000033" stroke-width="0.6">${num}</text>
+            </svg>`;
+        }
+
+        function buildCardHTML(player, qty = 1, compact = false) {
+            const team = getTeamById(player.teamId);
+            const isEvolved = !!(state.evolved && state.evolved[player.id]);
+            const displayOvr = isEvolved ? player.ovr + 1 : player.ovr;
+            const rarityClass =
+                player.rarity === 'Légende' ? 'rarity-legend' :
+                player.rarity === 'Holo'    ? 'rarity-holo' :
+                player.rarity === 'Rare'    ? 'rarity-rare' : 'rarity-common';
+            const evolvedClass = isEvolved ? 'card-evolved' : '';
+            const badgeColor =
+                player.rarity === 'Légende' ? 'bg-amber-400 text-slate-950' :
+                player.rarity === 'Holo'    ? 'bg-sky-400 text-slate-950' :
+                player.rarity === 'Rare'    ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200';
+
+            if (compact) {
+                return `
+                <div class="rounded-2xl bg-slate-900 p-2 ${rarityClass} ${evolvedClass} flex flex-col items-center text-center shadow-lg">
+                    <div class="w-full flex items-center justify-between text-[9px] font-black mb-0.5">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-950/80 text-white">${player.pos}</span>
+                        <span class="${isEvolved ? 'text-fuchsia-300' : 'text-amber-300'}">${displayOvr}${isEvolved ? '★' : ''}</span>
+                    </div>
+                    ${generateJerseySVG(team, player.num, 50)}
+                    <div class="text-[10px] font-extrabold text-white truncate w-full mt-1">${player.name}</div>
+                    <div class="text-[8px] font-bold text-slate-400">${team.abbr} • ${CURRENT_SEASON}</div>
+                </div>`;
+            }
+
+            return `
+            <div class="tilt-card w-full h-full rounded-2xl bg-[#121a2a] p-3.5 ${rarityClass} ${evolvedClass} flex flex-col justify-between relative shadow-xl select-none">
+                <div class="flex items-start justify-between z-10">
+                    <div>
+                        <div class="text-2xl font-black leading-none ${isEvolved ? 'text-fuchsia-300' : 'text-white'}">${displayOvr}${isEvolved ? '<span class="text-xs ml-0.5">★</span>' : ''}</div>
+                        <div class="text-[10px] font-extrabold text-orange-400 tracking-wider mt-0.5">${player.pos}</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${badgeColor}">${isEvolved ? 'ÉLITE ' : ''}${player.rarity}</span>
+                        <div class="text-[10px] font-extrabold text-slate-300 mt-1">${team.abbr} <span class="text-amber-400/90 text-[8px]">${CURRENT_SEASON}</span></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center my-1 z-10">
+                    ${generateJerseySVG(team, player.num, 82)}
+                    <div class="text-sm font-black text-white mt-1 tracking-tight text-center leading-tight">${player.name}</div>
+                    <div class="text-[10px] text-slate-400 font-semibold">${team.name}</div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-1 bg-slate-950/60 border border-white/10 rounded-xl p-1.5 text-center z-10">
+                    <div><div class="text-[8px] text-slate-400 font-bold">PTS</div><div class="text-[11px] font-black text-white">${player.stats.PTS}</div></div>
+                    <div><div class="text-[8px] text-slate-400 font-bold">TIR</div><div class="text-[11px] font-black text-white">${player.stats.TIR}</div></div>
+                    <div><div class="text-[8px] text-slate-400 font-bold">DEF</div><div class="text-[11px] font-black text-white">${player.stats.DEF}</div></div>
+                    <div><div class="text-[8px] text-slate-400 font-bold">VIT</div><div class="text-[11px] font-black text-white">${player.stats.VIT}</div></div>
+                </div>
+                ${qty > 1 ? `<span class="absolute -bottom-2 -right-2 z-20 bg-sky-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow">x${qty}</span>` : ''}
+            </div>`;
+        }
+
+        /* =========================================================
+           4. TIRAGE & OUVERTURE DE BOOSTERS
+           ========================================================= */
+        function rollPlayer(minRarity = null) {
+            let pool = GAME_DATA.players;
+            if (minRarity === 'elite') {
+                pool = GAME_DATA.players.filter(p => p.rarity === 'Holo' || p.rarity === 'Légende');
+            } else if (minRarity === 'rare') {
+                pool = GAME_DATA.players.filter(p => p.rarity === 'Rare');
+            } else {
+                const r = Math.random() * 100;
+                const target = r < 9 ? 'Légende' : r < 27 ? 'Holo' : r < 55 ? 'Rare' : 'Commune';
+                pool = GAME_DATA.players.filter(p => p.rarity === target);
+            }
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function openBooster(mode = 'standard') {
+            const btn = document.getElementById('open-pack-btn');
+            currentPackCards = [
+                rollPlayer(mode === 'elite' ? 'elite' : null),
+                rollPlayer(),
+                rollPlayer()
+            ];
+
+            const hasLegend = currentPackCards.some(p => p.rarity === 'Légende');
+            const hasHolo = currentPackCards.some(p => p.rarity === 'Holo');
+            const hasRare = currentPackCards.some(p => p.rarity === 'Rare');
+
+            const rect = btn.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            let chargeDelay = 450;
+            if (hasLegend) {
+                btn.classList.add('vs-pack-rare');
+                spawnVSBurst(cx, cy, 'rare');
+                setTimeout(() => {
+                    btn.classList.remove('vs-pack-rare');
+                    btn.classList.add('vs-pack-holo');
+                    spawnVSBurst(cx, cy, 'holo');
+                    playSound('holo');
+                }, 300);
+                setTimeout(() => {
+                    btn.classList.remove('vs-pack-holo');
+                    btn.classList.add('vs-pack-legend');
+                    spawnVSBurst(cx, cy, 'legend');
+                    document.body.classList.add('screen-shake');
+                    setTimeout(() => document.body.classList.remove('screen-shake'), 480);
+                }, 620);
+                chargeDelay = 1150;
+            } else if (hasHolo) {
+                btn.classList.add('vs-pack-rare');
+                spawnVSBurst(cx, cy, 'rare');
+                setTimeout(() => {
+                    btn.classList.remove('vs-pack-rare');
+                    btn.classList.add('vs-pack-holo');
+                    spawnVSBurst(cx, cy, 'holo');
+                }, 300);
+                chargeDelay = 820;
+            } else if (hasRare) {
+                btn.classList.add('vs-pack-rare');
+                spawnVSBurst(cx, cy, 'rare');
+                chargeDelay = 600;
+            }
+
+            playSound('tear');
+            setTimeout(() => {
+                btn.classList.add('pack-tear');
+                triggerWhiteFlash();
+            }, chargeDelay - 180);
+
+            setTimeout(() => {
+                btn.classList.remove('pack-tear', 'pack-walkout', 'vs-pack-rare', 'vs-pack-holo', 'vs-pack-legend');
+                document.getElementById('pack-stage').classList.add('hidden');
+                document.getElementById('revealed-stage').classList.remove('hidden');
+
+                const grid = document.getElementById('pack-cards-grid');
+                grid.innerHTML = '';
+
+                currentPackCards.forEach((player, idx) => {
+                    const isNew = !state.collection[player.id];
+                    state.collection[player.id] = (state.collection[player.id] || 0) + 1;
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'perspective-1000 h-64 cursor-pointer';
+                    wrapper.innerHTML = `
+                        <div class="flip-card w-full h-full" id="flip-${idx}" onclick="flipSingleCard(${idx})">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front bg-gradient-to-br from-slate-800 to-slate-950 border-2 border-orange-500/50 flex flex-col items-center justify-center p-4 shadow-xl">
+                                    <i class="fa-solid fa-basketball text-4xl text-orange-400/90 mb-2"></i>
+                                    <span class="text-xs font-black tracking-widest uppercase text-slate-300">Toucher</span>
+                                    <span class="text-[10px] text-orange-400 font-bold mt-1">${player.rarity}</span>
+                                </div>
+                                <div class="flip-card-back relative">
+                                    ${buildCardHTML(player, 1)}
+                                    ${isNew ? `<span class="absolute -top-2 -left-2 z-20 bg-emerald-400 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow">NEW</span>` : `<span class="absolute -top-2 -left-2 z-20 bg-slate-700 text-slate-200 text-[9px] font-black px-2 py-0.5 rounded-full shadow">DOUBLON</span>`}
+                                </div>
+                            </div>
+                        </div>`;
+                    grid.appendChild(wrapper);
+                });
+
+                state.packsOpened += 1;
+                if (hasLegend) {
+                    playSound('legend');
+                    launchConfetti(true);
+                    const legendCard = currentPackCards.find(p => p.rarity === 'Légende');
+                    if (legendCard) openWalkout(legendCard);
+                } else if (hasHolo) {
+                    playSound('holo');
+                    launchConfetti(false);
+                }
+                saveState();
+            }, chargeDelay);
+        }
+
+        function triggerWhiteFlash() {
+            const flash = document.getElementById('flash-overlay');
+            if (!flash) return;
+            flash.classList.add('flash-active');
+            setTimeout(() => flash.classList.remove('flash-active'), 110);
+        }
+
+        function getRankTitle() {
+            const unique = Object.keys(state.collection).length;
+            if (unique >= 56) return 'GOAT';
+            if (unique >= 38) return 'Hall of Famer';
+            if (unique >= 18) return 'All-Star';
+            return 'Rookie';
+        }
+
+        function evolvePlayer(playerId) {
+            const qty = state.collection[playerId] || 0;
+            if (qty < 3 || state.evolved[playerId]) return;
+            state.collection[playerId] = qty - 2;
+            state.evolved[playerId] = true;
+            playSound('legend');
+            launchConfetti(true);
+            saveState();
+            const p = getPlayerById(playerId);
+            showToast(`${p.name} évolue en Élite (${p.ovr + 1} OVR ★) !`, 'fa-wand-magic-sparkles text-fuchsia-400');
+            openCardModal(p, state.collection[playerId]);
+        }
+
+        function spawnVSBurst(cx, cy, tier) {
+            const palettes = {
+                rare:   ['#34d399', '#10b981', '#a7f3d0', '#ffffff'],
+                holo:   ['#38bdf8', '#818cf8', '#c084fc', '#ffffff'],
+                legend: ['#fde047', '#fbbf24', '#f59e0b', '#ffffff']
+            };
+            const counts = { rare: 18, holo: 30, legend: 48 };
+            const colors = palettes[tier] || palettes.rare;
+            const total = counts[tier] || 18;
+
+            for (let i = 0; i < total; i++) {
+                const orb = document.createElement('div');
+                orb.className = 'vs-orb';
+                const angle = (Math.PI * 2 * i) / total + (Math.random() - 0.5) * 0.35;
+                const dist = (tier === 'legend' ? 140 : tier === 'holo' ? 110 : 80) + Math.random() * 90;
+                const size = (tier === 'legend' ? 10 : 7) + Math.random() * 7;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+
+                orb.style.left = `${cx}px`;
+                orb.style.top = `${cy}px`;
+                orb.style.width = `${size}px`;
+                orb.style.height = `${size}px`;
+                orb.style.backgroundColor = color;
+                orb.style.boxShadow = `0 0 12px ${color}`;
+                orb.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                orb.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                document.body.appendChild(orb);
+                setTimeout(() => orb.remove(), 950);
+            }
+        }
+
+        function flipSingleCard(idx) {
+            const el = document.getElementById(`flip-${idx}`);
+            if (el && !el.classList.contains('flipped')) {
+                el.classList.add('flipped');
+                const p = currentPackCards[idx];
+                if (p && p.rarity === 'Légende') playSound('legend');
+                else if (p && p.rarity === 'Holo') playSound('holo');
+                else playSound('flip');
+            }
+        }
+
+        function revealAllCards() {
+            document.querySelectorAll('#pack-cards-grid .flip-card').forEach((el, i) => {
+                setTimeout(() => { if (!el.classList.contains('flipped')) el.classList.add('flipped'); }, i * 120);
+            });
+            playSound('holo');
+        }
+
+        function resetPackStage() {
+            document.getElementById('revealed-stage').classList.add('hidden');
+            document.getElementById('pack-stage').classList.remove('hidden');
+        }
+
+        /* =========================================================
+           5. BOUTIQUE & TRADE MARKET
+           ========================================================= */
+        function buyElitePack() {
+            if (state.coins < 120) {
+                showToast('Pas assez de HoopsCoins (120 requis).', 'fa-circle-xmark text-rose-400');
+                return;
+            }
+            state.coins -= 120;
+            saveState();
+            resetPackStage();
+            openBooster('elite');
+        }
+
+        function sellAllDuplicates() {
+            const dupes = getDuplicateSummary();
+            if (dupes.count === 0) {
+                showToast('Aucun doublon à vendre.', 'fa-circle-info text-slate-400');
+                return;
+            }
+            Object.keys(state.collection).forEach(id => {
+                if (state.collection[id] > 1) state.collection[id] = 1;
+            });
+            state.coins += dupes.value;
+            playSound('coin');
+            saveState();
+            showToast(`+${dupes.value} HoopsCoins gagnés (${dupes.count} doublons vendus) !`);
+        }
+
+        function tradeUpCommons() {
+            let needed = 5;
+            const dupes = getDuplicateSummary();
+            if (dupes.commonDupes < 5) {
+                showToast(`Il faut 5 doublons Communs (${dupes.commonDupes}/5).`, 'fa-circle-info text-sky-400');
+                return;
+            }
+            for (const id of Object.keys(state.collection)) {
+                if (needed <= 0) break;
+                const p = getPlayerById(Number(id));
+                if (p && p.rarity === 'Commune' && state.collection[id] > 1) {
+                    const take = Math.min(needed, state.collection[id] - 1);
+                    state.collection[id] -= take;
+                    needed -= take;
+                }
+            }
+            const reward = rollPlayer('rare');
+            state.collection[reward.id] = (state.collection[reward.id] || 0) + 1;
+            playSound('holo');
+            saveState();
+            showToast(`Échange réussi ! Vous obtenez ${reward.name} (${reward.rarity}).`, 'fa-right-left text-sky-400');
+        }
+
+        /* =========================================================
+           6. ALBUM, MON 5 DE DÉPART & STATS
+           ========================================================= */
+        function setPosFilter(pos) {
+            activePosFilter = pos;
+            document.querySelectorAll('.pos-filter-btn').forEach(btn => {
+                const active = btn.dataset.pos === pos;
+                btn.className = active
+                    ? 'pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-orange-500 text-slate-950'
+                    : 'pos-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300';
+            });
+            renderAlbum();
+        }
+
+        function renderAlbum() {
+            const container = document.getElementById('album-container');
+            container.innerHTML = '';
+
+            GAME_DATA.teams.forEach(team => {
+                const roster = GAME_DATA.players.filter(p => p.teamId === team.id);
+                const ownedRoster = roster.filter(p => state.collection[p.id]);
+                const filtered = activePosFilter === 'ALL' ? roster : roster.filter(p => p.pos === activePosFilter);
+                if (filtered.length === 0) return;
+
+                const avgOvr = ownedRoster.length
+                    ? Math.round(ownedRoster.reduce((s, p) => s + p.ovr, 0) / ownedRoster.length)
+                    : '--';
+
+                const section = document.createElement('div');
+                section.className = 'bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-3';
+                section.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-4 h-4 rounded-full border border-white/30" style="background:${team.primary}"></div>
+                            <h3 class="text-sm font-black text-white">${team.name}</h3>
+                        </div>
+                        <div class="text-[11px] font-bold text-slate-400">
+                            <span class="text-orange-400">${ownedRoster.length}/${roster.length}</span> • OVR moy: <span class="text-white">${avgOvr}</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="grid-${team.id}"></div>
+                `;
+                container.appendChild(section);
+
+                const grid = section.querySelector(`#grid-${team.id}`);
+                filtered.forEach(player => {
+                    const qty = state.collection[player.id] || 0;
+                    const card = document.createElement('div');
+                    if (qty > 0) {
+                        card.className = 'cursor-pointer transition hover:scale-[1.03] relative';
+                        card.innerHTML = buildCardHTML(player, qty, true) +
+                            (qty > 1 ? `<span class="absolute top-1.5 right-1.5 bg-sky-500 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded-full">x${qty}</span>` : '');
+                        card.onclick = () => openCardModal(player, qty);
+                    } else {
+                        card.className = 'rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 p-2 flex flex-col items-center justify-center text-center min-h-[112px] opacity-60';
+                        card.innerHTML = `
+                            <span class="text-[9px] font-black text-slate-500">${player.pos} • #${player.num}</span>
+                            <i class="fa-solid fa-lock text-slate-700 my-2 text-sm"></i>
+                            <span class="text-[9px] font-bold text-slate-600">???</span>`;
+                    }
+                    grid.appendChild(card);
+                });
+            });
+        }
+
+        function getBestForPos(pos) {
+            const owned = GAME_DATA.players
+                .filter(p => p.pos === pos && state.collection[p.id])
+                .sort((a, b) => b.ovr - a.ovr);
+            return owned[0] || null;
+        }
+
+        function renderCourt() {
+            const positions = ['PG', 'SG', 'SF', 'PF', 'C'];
+            const lineup = {};
+            let totalOvr = 0, count = 0;
+
+            positions.forEach(pos => {
+                const best = getBestForPos(pos);
+                lineup[pos] = best;
+                if (best) { totalOvr += best.ovr; count++; }
+            });
+
+            document.getElementById('court-ovr').textContent = count > 0 ? Math.round(totalOvr / count) : '--';
+
+            const slotHTML = (pos) => {
+                const p = lineup[pos];
+                if (p) return buildCardHTML(p, 1, true);
+                return `<div class="rounded-2xl bg-slate-950/60 border border-dashed border-amber-200/30 p-3 flex flex-col items-center justify-center min-h-[108px] text-center">
+                            <span class="text-xs font-black text-amber-200/70">${pos}</span>
+                            <span class="text-[9px] text-amber-100/50 mt-1">Poste vide</span>
+                        </div>`;
+            };
+
+            document.getElementById('court-guards').innerHTML = slotHTML('PG') + slotHTML('SG');
+            document.getElementById('court-forwards').innerHTML = slotHTML('SF') + slotHTML('PF');
+            document.getElementById('court-center').innerHTML = `<div class="w-36">${slotHTML('C')}</div>`;
+
+            const challenges = document.getElementById('challenges-container');
+            challenges.innerHTML = GAME_DATA.teams.map(team => {
+                const roster = GAME_DATA.players.filter(p => p.teamId === team.id);
+                const owned = roster.filter(p => state.collection[p.id]).length;
+                const pct = Math.round((owned / roster.length) * 100);
+                return `
+                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
+                    <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                        <span class="text-white">${team.name}</span>
+                        <span class="${pct === 100 ? 'text-emerald-400' : 'text-orange-400'}">${owned}/${roster.length} ${pct === 100 ? '🏆' : ''}</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all" style="width:${pct}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderStats() {
+            const ownedPlayers = GAME_DATA.players.filter(p => state.collection[p.id]);
+            const dupes = getDuplicateSummary().count;
+            const avgOvr = ownedPlayers.length
+                ? Math.round(ownedPlayers.reduce((s, p) => s + p.ovr, 0) / ownedPlayers.length)
+                : '--';
+            const score = ownedPlayers.reduce((s, p) => {
+                const bonus = p.rarity === 'Légende' ? 100 : p.rarity === 'Holo' ? 50 : p.rarity === 'Rare' ? 20 : 10;
+                return s + p.ovr + bonus;
+            }, 0);
+
+            document.getElementById('stat-score').textContent = score;
+            document.getElementById('stat-avg-ovr').textContent = avgOvr;
+            document.getElementById('stat-dupes').textContent = dupes;
+            document.getElementById('stat-packs').textContent = state.packsOpened;
+
+            const bestContainer = document.getElementById('best-card-container');
+            if (ownedPlayers.length === 0) {
+                bestContainer.innerHTML = `<p class="text-xs text-slate-500 py-6">Ouvrez un booster pour découvrir votre star.</p>`;
+            } else {
+                const best = [...ownedPlayers].sort((a, b) => b.ovr - a.ovr)[0];
+                bestContainer.innerHTML = `<div class="w-56 h-72">${buildCardHTML(best, state.collection[best.id])}</div>`;
+            }
+        }
+
+        /* =========================================================
+           7. MODALES & NAVIGATION
+           ========================================================= */
+        function openCardModal(player, qty) {
+            const isEvolved = !!(state.evolved && state.evolved[player.id]);
+            const canEvolve = !isEvolved && qty >= 3;
+            document.getElementById('modal-card-preview').innerHTML = `<div class="w-52 h-64">${buildCardHTML(player, qty)}</div>`;
+            document.getElementById('modal-stats').innerHTML = Object.entries(player.stats).map(([k, v]) => `
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-slate-400">${k}</span>
+                        <span class="text-white">${v}</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-orange-400" style="width:${v}%"></div>
+                    </div>
+                </div>`).join('') + (
+                canEvolve
+                ? `<button onclick="evolvePlayer(${player.id})" class="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-purple-500 hover:from-fuchsia-400 hover:to-purple-400 text-white font-black text-xs shadow-lg transition active:scale-95">
+                       <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Évoluer en Élite (+1 OVR) • Coût : 2 doublons
+                   </button>`
+                : isEvolved
+                ? `<div class="text-center text-[11px] font-black text-fuchsia-300 mt-1">★ Carte Élite Évoluée (+1 OVR)</div>`
+                : `<div class="text-center text-[10px] text-slate-500 mt-1">Avoir 3 exemplaires (${qty}/3) pour évoluer</div>`
+            );
+            document.getElementById('card-modal').classList.remove('hidden');
+        }
+        function closeCardModal() { document.getElementById('card-modal').classList.add('hidden'); }
+        function openResetModal() { document.getElementById('reset-modal').classList.remove('hidden'); }
+        function closeResetModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+        function confirmResetCollection() {
+            state = { collection: {}, evolved: {}, packsOpened: 0, coins: 120, streak: 1, lastDailyDate: null };
+            saveState();
+            closeResetModal();
+            switchTab('boosters');
+            showToast('Collection réinitialisée.');
+        }
+
+        function openWalkout(player) {
+            const team = getTeamById(player.teamId);
+            document.getElementById('walkout-meta').textContent = `${player.pos} • ${team.name} • #${player.num}`;
+            document.getElementById('walkout-card-slot').innerHTML = buildCardHTML(player, 1);
+            document.getElementById('walkout-overlay').classList.remove('hidden');
+        }
+        function closeWalkout() {
+            document.getElementById('walkout-overlay').classList.add('hidden');
+        }
+
+        function openShareModal() {
+            const positions = ['PG', 'SG', 'SF', 'PF', 'C'];
+            let totalOvr = 0, count = 0;
+            const listHTML = positions.map(pos => {
+                const p = getBestForPos(pos);
+                if (p) {
+                    const team = getTeamById(p.teamId);
+                    totalOvr += p.ovr;
+                    count++;
+                    return `
+                    <div class="flex items-center justify-between bg-slate-900/80 border border-white/10 rounded-xl px-3 py-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 text-[10px] font-black text-orange-400">${pos}</span>
+                            <span class="text-xs font-extrabold text-white">${p.name}</span>
+                            <span class="text-[9px] font-bold text-slate-400">${team.abbr}</span>
+                        </div>
+                        <span class="text-xs font-black text-amber-300">${p.ovr}</span>
+                    </div>`;
+                }
+                return `
+                <div class="flex items-center justify-between bg-slate-950/50 border border-dashed border-slate-700 rounded-xl px-3 py-1.5 opacity-60">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 text-[10px] font-black text-slate-500">${pos}</span>
+                        <span class="text-xs font-bold text-slate-500">Poste vide</span>
+                    </div>
+                    <span class="text-xs font-bold text-slate-600">--</span>
+                </div>`;
+            }).join('');
+
+            document.getElementById('share-lineup-list').innerHTML = listHTML;
+            document.getElementById('share-ovr-val').textContent = count > 0 ? Math.round(totalOvr / count) : '--';
+            document.getElementById('share-rank-val').textContent = getRankTitle();
+            document.getElementById('share-progress-val').textContent = `${Object.keys(state.collection).length}/${GAME_DATA.players.length}`;
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        function downloadLineupPNG() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 720;
+            canvas.height = 1280;
+            const ctx = canvas.getContext('2d');
+
+            const bg = ctx.createLinearGradient(0, 0, 720, 1280);
+            bg.addColorStop(0, '#1a1025');
+            bg.addColorStop(0.5, '#090d16');
+            bg.addColorStop(1, '#1e120a');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 720, 1280);
+
+            ctx.fillStyle = '#fb923c';
+            ctx.font = 'bold 26px Inter, sans-serif';
+            ctx.fillText(`HOOPSCARD NBA • SAISON ${CURRENT_SEASON}`, 56, 110);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 58px Inter, sans-serif';
+            ctx.fillText('MON 5 DE DÉPART', 56, 180);
+
+            const positions = ['PG', 'SG', 'SF', 'PF', 'C'];
+            let totalOvr = 0, count = 0;
+            let y = 290;
+            positions.forEach(pos => {
+                const p = getBestForPos(pos);
+                ctx.fillStyle = 'rgba(255,255,255,0.06)';
+                ctx.fillRect(56, y, 608, 110);
+                ctx.strokeStyle = 'rgba(251,191,36,0.35)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(56, y, 608, 110);
+
+                ctx.fillStyle = '#fb923c';
+                ctx.font = '900 32px Inter, sans-serif';
+                ctx.fillText(pos, 86, y + 66);
+
+                if (p) {
+                    const team = getTeamById(p.teamId);
+                    const ovr = state.evolved[p.id] ? p.ovr + 1 : p.ovr;
+                    totalOvr += ovr;
+                    count++;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 36px Inter, sans-serif';
+                    ctx.fillText(`${p.name} (${team.abbr})`, 180, y + 66);
+                    ctx.fillStyle = '#fcd34d';
+                    ctx.font = '900 42px Inter, sans-serif';
+                    ctx.fillText(`${ovr}`, 580, y + 68);
+                } else {
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '700 30px Inter, sans-serif';
+                    ctx.fillText('Poste vide', 180, y + 66);
+                }
+                y += 136;
+            });
+
+            const avg = count > 0 ? Math.round(totalOvr / count) : '--';
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '900 44px Inter, sans-serif';
+            ctx.fillText(`OVR ÉQUIPE : ${avg}   •   RANG : ${getRankTitle()}`, 56, 1080);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 26px Inter, sans-serif';
+            ctx.fillText(`Collection : ${Object.keys(state.collection).length}/${GAME_DATA.players.length} cartes • #HoopsCardNBA`, 56, 1140);
+
+            const link = document.createElement('a');
+            link.download = `hoopscard-nba-${CURRENT_SEASON}-mon5.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Image Story téléchargée !', 'fa-download text-emerald-400');
+        }
+
+        function copyLineupText() {
+            const positions = ['PG', 'SG', 'SF', 'PF', 'C'];
+            let totalOvr = 0, count = 0;
+            const lines = positions.map(pos => {
+                const p = getBestForPos(pos);
+                if (p) {
+                    const team = getTeamById(p.teamId);
+                    totalOvr += p.ovr;
+                    count++;
+                    return `${pos}: ${p.name} (${team.abbr}) - ${p.ovr} OVR`;
+                }
+                return `${pos}: [Vide]`;
+            });
+            const avg = count > 0 ? Math.round(totalOvr / count) : '--';
+            const text = `🏀 Mon 5 de départ HoopsCard NBA (OVR: ${avg})\n${lines.join('\n')}\nCollection: ${Object.keys(state.collection).length}/${GAME_DATA.players.length} #HoopsCardNBA`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Ton 5 a été copié ! Prêt à partager.', 'fa-copy text-emerald-400');
+            } catch (e) {
+                showToast('Impossible de copier automatiquement.', 'fa-circle-xmark text-rose-400');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function switchTab(tab) {
+            ['boosters', 'album', 'court', 'stats'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`nav-${t}`);
+                btn.className = t === tab
+                    ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-orange-400 bg-orange-500/10 transition'
+                    : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition';
+            });
+            if (tab === 'album') renderAlbum();
+            if (tab === 'court') renderCourt();
+            if (tab === 'stats') renderStats();
+        }
+
+        loadState();
+
+        // Effet 3D Tilt au survol / toucher des cartes
+        document.addEventListener('pointermove', (e) => {
+            const card = e.target.closest('.tilt-card');
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            card.style.transform = `perspective(700px) rotateY(${x * 16}deg) rotateX(${-y * 16}deg) scale(1.03)`;
+        });
+        document.addEventListener('pointerout', (e) => {
+            const card = e.target.closest('.tilt-card');
+            if (card) card.style.transform = '';
+        });
+    </script>
+</body>
+</html>
